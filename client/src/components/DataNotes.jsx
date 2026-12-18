@@ -1,6 +1,19 @@
 import { useState } from 'react';
 import { formatDate } from '../format';
 
+// Map internal issue types to human-readable labels
+function formatIssueType(type) {
+  const labels = {
+    'mislabeled': 'conflicting row',
+    'missing_day': 'missing day',
+    'missing_p95': 'missing p95',
+    'negative_cost': 'negative cost',
+    'duplicate': 'duplicate',
+    'invalid_row': 'invalid row',
+  };
+  return labels[type] || type;
+}
+
 export default function DataNotes({ dataQuality, loading }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -19,8 +32,11 @@ export default function DataNotes({ dataQuality, loading }) {
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
       >
+        <span className="toggle-icon" aria-hidden="true">
+          {expanded ? '👁️' : '👁️'}
+          {expanded && <span className="eye-slash">⃠</span>}
+        </span>
         ℹ {dataQuality.total} data issue{dataQuality.total !== 1 ? 's' : ''} found in the source file.
-        {' '}
         <span className="toggle-text">{expanded ? 'Hide' : 'View'} details</span>
       </button>
 
@@ -30,7 +46,7 @@ export default function DataNotes({ dataQuality, loading }) {
           <div className="issue-summary">
             {Object.entries(dataQuality.by_type).map(([type, count]) => (
               <span key={type} className="issue-badge">
-                {type}: {count}
+                {formatIssueType(type)}: {count}
               </span>
             ))}
           </div>
@@ -45,18 +61,14 @@ export default function DataNotes({ dataQuality, loading }) {
               </tr>
             </thead>
             <tbody>
-              {dataQuality.issues.map((issue, idx) => {
-                // Display "conflicting row" for mislabeled, keep DB value unchanged
-                const displayType = issue.issue_type === 'mislabeled' ? 'conflicting row' : issue.issue_type;
-                return (
-                  <tr key={idx}>
-                    <td><code>{displayType}</code></td>
-                    <td>{issue.usage_date ? formatDate(issue.usage_date) : '—'}</td>
-                    <td>{issue.service_raw || '—'}</td>
-                    <td className="action-taken">{issue.action_taken}</td>
-                  </tr>
-                );
-              })}
+              {dataQuality.issues.map((issue, idx) => (
+                <tr key={idx}>
+                  <td><code>{formatIssueType(issue.issue_type)}</code></td>
+                  <td>{issue.usage_date ? formatDate(issue.usage_date) : '—'}</td>
+                  <td>{issue.service_raw || '—'}</td>
+                  <td className="action-taken">{issue.action_taken}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

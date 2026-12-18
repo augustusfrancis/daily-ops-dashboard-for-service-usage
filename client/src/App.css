@@ -116,6 +116,8 @@ button {
   border-radius: 6px;
   font-size: 0.95rem;
   min-width: 150px;
+  background: white;
+  color: #111827;
 }
 
 .filter-group select:focus,
@@ -281,6 +283,12 @@ button {
   border-radius: 6px;
   font-size: 0.95rem;
   min-width: 200px;
+  background: white;
+  color: #111827;
+}
+
+.search-input::placeholder {
+  color: #9ca3af;
 }
 
 .search-input:focus {
@@ -465,22 +473,44 @@ button {
 }
 
 .data-notes-toggle {
-  background: none;
+  background: #111827;
   border: none;
-  color: #2563eb;
+  color: white;
   font-size: 0.95rem;
-  padding: 0;
+  padding: 0.75rem 1rem;
   text-align: left;
   width: 100%;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: background 0.2s;
 }
 
 .data-notes-toggle:hover {
-  color: #1d4ed8;
+  background: #1f2937;
+}
+
+.toggle-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+  position: relative;
+  display: inline-block;
+  min-width: 1.5rem;
+}
+
+.eye-slash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 1.5rem;
 }
 
 .toggle-text {
+  margin-left: auto;
   text-decoration: underline;
-  margin-left: 0.5rem;
 }
 
 .data-notes-content {

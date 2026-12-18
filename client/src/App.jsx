@@ -174,7 +174,7 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Service Usage Dashboard</h1>
+        <h1>Service Health Dashboard</h1>
         {/* Show current filter dates, or fall back to summary range */}
         {((from && to) || summary?.range) && (
           <div className="date-range">
