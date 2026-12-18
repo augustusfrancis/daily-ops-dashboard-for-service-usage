@@ -100,10 +100,6 @@ I did not look for every possible problem, only the ones that would distort the 
 - **Windows anchored to the data.** The data is from October 2026, so "last 7 days" means the last 7 days in the data.
 - **No login.** It is a read-only internal page, so I left authentication out.
 
-## One thing I'd change
-
-TODO(author): fill in
-
 ## Where I stopped / not done
 
 - No login or user roles.
@@ -114,6 +110,4 @@ TODO(author): fill in
 
 ## Using Codex
 
-I used Codex to build this. I asked it to read the brief and propose a plan first, then reviewed each phase before moving on and checked its numbers against the raw data. One place I pushed back:
-
-TODO(author): add one real example
+I had Codex build it in five phases (setup, data cleaning with tests, API, React page, Docker and README), asking for a plan before each one and pushing back on additions. I rejected its first README draft, which had a wrong date range and a SQL check that didn't match the dashboard. I recomputed the numbers from the raw JSON myself, then had it correct them.
