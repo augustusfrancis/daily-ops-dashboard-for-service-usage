@@ -147,6 +147,40 @@ export async function getSummary(req, res) {
     const periodResult = await pool.query(periodQuery, periodParams);
     const period = periodResult.rows[0];
 
+    // If no data in the requested range, return empty result
+    if (!period.from_date || !period.to_date) {
+      return res.json({
+        range: { from: params.from || null, to: params.to || null },
+        last_7d_window: null,
+        prev_7d_window: null,
+        period: {
+          requests: 0,
+          errors: 0,
+          error_rate: null,
+          p95_ms: null,
+          cost_usd: null,
+          cost_per_1k: null,
+        },
+        last_7d: {
+          requests: 0,
+          error_rate: null,
+          p95_ms: null,
+          cost_per_1k: null,
+        },
+        prev_7d: {
+          requests: 0,
+          error_rate: null,
+          p95_ms: null,
+          cost_per_1k: null,
+        },
+        change: {
+          error_rate: null,
+          p95_ms: null,
+          cost_per_1k: null,
+        },
+      });
+    }
+
     // Last 7 days metrics
     const last7dQuery = `
       SELECT 
@@ -260,7 +294,7 @@ export async function getServicesStats(req, res) {
     const anchor = anchorResult.rows[0].anchor;
 
     if (!anchor) {
-      return res.json([]);
+      return res.json([]); // Return empty array when no data in range
     }
 
     // Calculate time windows

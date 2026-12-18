@@ -7,6 +7,11 @@ export default function AttentionBanner({ stats, loading, error, onServiceClick 
     return <div className="banner banner-error">Could not load service status</div>;
   }
 
+  // Check if no data (empty array from out-of-range dates)
+  if (stats && stats.length === 0) {
+    return null; // Don't show banner when no data - the cards will show the message
+  }
+
   const flaggedServices = stats?.filter(s => s.getting_worse?.flag) || [];
 
   if (flaggedServices.length === 0) {

@@ -30,7 +30,9 @@ export default function TrendChart({ usage, loading, error, onRetry, selectedSer
     return (
       <div className="chart-section">
         <h3>Daily Trend</h3>
-        <div className="chart-container">No data available</div>
+        <div className="chart-container" style={{ color: '#6b7280' }}>
+          No data available in the selected date range.
+        </div>
       </div>
     );
   }

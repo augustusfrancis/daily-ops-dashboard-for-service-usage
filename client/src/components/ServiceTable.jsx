@@ -58,7 +58,16 @@ export default function ServiceTable({ stats, loading, error, onRetry, onService
   }
 
   if (!stats || stats.length === 0) {
-    return <div className="table-container">No services found</div>;
+    return (
+      <div className="table-section">
+        <div className="table-header">
+          <h2>Services</h2>
+        </div>
+        <div className="table-container" style={{ padding: '2rem', textAlign: 'center', color: '#6b7280' }}>
+          No services found in the selected date range.
+        </div>
+      </div>
+    );
   }
 
   const handleSort = (column) => {

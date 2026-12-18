@@ -48,12 +48,34 @@ function MetricCard({ title, value, formatter, last7d, change, dateRange, loadin
 }
 
 export default function MetricCards({ summary, loading, error }) {
+  // Check if the date range is outside the dataset (all values are null/0)
+  const noData = summary && 
+    summary.period?.requests === 0 && 
+    summary.period?.error_rate === null &&
+    summary.period?.p95_ms === null;
+
   // Format date range caption if available
   let dateRange = null;
   if (summary?.last_7d_window && summary?.prev_7d_window) {
     const last7dStr = `${formatDate(summary.last_7d_window.start)}–${formatDate(summary.last_7d_window.end)}`;
     const prev7dStr = `${formatDate(summary.prev_7d_window.start)}–${formatDate(summary.prev_7d_window.end)}`;
     dateRange = `${last7dStr} vs ${prev7dStr}`;
+  }
+
+  // If no data in selected range, show a helpful message
+  if (noData) {
+    return (
+      <div className="metric-cards">
+        <div className="metric-card" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '2rem', background: '#fef3c7', border: '1px solid #fde68a' }}>
+          <div style={{ fontSize: '1.1rem', fontWeight: 500, color: '#92400e', marginBottom: '0.5rem' }}>
+            📅 No data in selected date range
+          </div>
+          <div style={{ fontSize: '0.9rem', color: '#78350f' }}>
+            Dataset contains data from <strong>Oct 1–30, 2026</strong> only. Please select dates within this range.
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
