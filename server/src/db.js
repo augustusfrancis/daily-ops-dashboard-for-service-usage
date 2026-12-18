@@ -3,7 +3,11 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const { Pool } = pg;
+const { Pool, types } = pg;
+
+// Parse DATE columns as 'YYYY-MM-DD' strings instead of JS Date objects
+// This prevents timezone shifts when pg converts DATE to Date
+types.setTypeParser(1082, (val) => val); // 1082 is the OID for DATE type
 
 // Configure from DATABASE_URL or individual PG* env vars
 const pool = new Pool(

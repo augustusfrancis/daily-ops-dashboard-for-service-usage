@@ -55,6 +55,67 @@ npm run seed
 npm run dev
 ```
 
+**Run tests**:
+```bash
+cd server
+npm test
+```
+
+**Health check**:
+```bash
+curl http://localhost:3001/api/health
+# Should return: {"status":"ok","db":"up"}
+```
+
+## API
+
+All endpoints accept optional query parameters: `service` (name), `from` and `to` (YYYY-MM-DD).
+
+### GET /api/services
+List all available services.
+
+```bash
+curl http://localhost:3001/api/services
+# Returns: [{"name":"auth-api"},{"name":"ledger"}...]
+```
+
+### GET /api/summary
+Aggregate metrics with 7-day windows (last 7 days vs previous 7 days).
+
+```bash
+curl http://localhost:3001/api/summary
+curl "http://localhost:3001/api/summary?service=payments-api"
+# Returns: { range, period, last_7d, prev_7d, change }
+```
+
+### GET /api/services/stats
+Per-service stats with "getting worse" detection.
+
+```bash
+curl http://localhost:3001/api/services/stats
+# Returns: [{ service, region, requests, error_rate, p95_ms, cost_per_1k, 
+#             last_7d, prev_7d, change, getting_worse: { flag, reasons } }]
+```
+
+### GET /api/usage
+Daily time series for charting.
+
+```bash
+curl "http://localhost:3001/api/usage?service=auth-api"
+curl "http://localhost:3001/api/usage?from=2026-10-20&to=2026-10-25"
+# Returns: [{ date, requests, errors, error_rate, p95_ms, cost_usd }...]
+```
+
+### GET /api/data-quality
+Data quality issues found during import.
+
+```bash
+curl http://localhost:3001/api/data-quality
+# Returns: { total, by_type, issues: [...] }
+```
+
+**Time windows**: All 7-day windows are anchored to the latest date in the dataset (2026-10-30), not today's date.
+
 ## 2. Data issues I found and what I did
 
 The dataset contained 241 rows. After cleaning, 239 rows were loaded into the database, and 6 issues were recorded:
