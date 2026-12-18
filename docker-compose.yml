@@ -32,8 +32,11 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
       PORT: 3001
+      DATA_FILE: /app/data/service-usage.json
     ports:
       - "3001:3001"
+    volumes:
+      - ./data:/app/data:ro
     depends_on:
       db:
         condition: service_healthy

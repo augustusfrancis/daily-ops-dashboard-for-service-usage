@@ -1,152 +1,119 @@
-# Service Usage Dashboard
+# Service Health Dashboard
 
-## What this is
+A daily dashboard for an operations team. It shows error rate, latency and cost for 8 services over 30 days, and points out any service that is getting worse. Built with React, Node.js/Express and PostgreSQL.
 
-A full-stack dashboard that monitors service health across 8 microservices. It ingests daily usage metrics (requests, errors, latency, cost), cleans the data, computes week-over-week trends, and flags services where error rate or p95 latency jumped >25%. Built for a take-home project to demonstrate end-to-end data handling, API design, and UI that surfaces attention-worthy signals fast.
-
-**Tech**: Node.js + Express + PostgreSQL + React + Recharts. No ORM, no UI framework. Raw SQL with parameterized queries. Single-page app with nginx proxy for /api routing.
+![dashboard](docs/dashboard.png)
 
 ## Run it
-
-One command:
 
 ```bash
 docker compose up --build
 ```
 
-Then open **http://localhost:8080** in your browser.
+Then open **http://localhost:8080**. The API is at http://localhost:3001 (try `/api/health`).
 
-The page will show the dashboard with 8 services. The attention banner flags **search** (error rate +221%, p95 latency +317% over 7 days).
+This builds the database, loads and cleans the data, and starts the API and the page. No other steps are needed. To stop and wipe the data:
 
-**Health check** (optional):
-```bash
-curl http://localhost:3001/api/health
-# {"status":"ok","db":"up"}
-```
-
-**Ports**: 8080 for web, 3001 for API (health check only). Postgres runs inside Docker on port 5432 (not exposed to host by default). If you need to access Postgres from the host, uncomment the `ports:` section in `docker-compose.yml` under the `db` service.
-
-**Teardown**:
 ```bash
 docker compose down -v
 ```
 
-The `-v` flag removes the database volume. Without it, data persists between restarts.
+### Without Docker
+
+Needs Node 20+ and a running Postgres 16+.
+
+```bash
+cd server
+cp .env.example .env      # then edit the Postgres settings
+npm install
+npm run seed             # cleans and loads data/service-usage.json
+npm run dev              # API on :3001
+```
+
+In a second terminal:
+
+```bash
+cd client
+npm install
+npm run dev              # page on http://localhost:5173
+```
+
+### Run the tests
+
+```bash
+cd server && npm test
+cd client && npm test
+```
 
 ## What the page shows
 
-- **Attention banner** (top): Lists services where error rate or p95 latency increased >25% in the last 7 days vs the previous 7 days. Currently shows **search** with +221% error rate and +317% p95 latency. Yellow background, prominent placement—the ops lead can spot it in under 10 seconds.
+Built for someone with ten minutes each morning who needs to know: is anything getting worse, and what changed since last week?
 
-- **Three metric cards**: Aggregate stats (all services combined) for the last 7 days:
-  - Error rate: 0.29%
-  - P95 latency (median): 97ms
-  - Cost per 1,000 requests: $0.37
-  
-  Each card shows week-over-week change. Red ↑ for increases, green ↓ for decreases.
+- **Attention banner**: services that are getting worse, with the reason.
+- **Three numbers**, each compared with the previous week:
+  - **Error rate** = total errors ÷ total requests. Not an average of daily percentages, so busy days count for more.
+  - **p95 latency** = the median of the daily p95 values.
+  - **Cost per 1,000 requests** = total cost ÷ total requests × 1000, using only days where cost is valid.
+- **Service table** with the same numbers per service. Click a row to filter, click a column to sort, and use the search box.
+- **Daily trend chart** for error rate, p95 latency or cost.
+- **Data notes** at the bottom, listing every problem found in the source file.
+- **Filters**: service and date range.
 
-- **Service table**: 8 rows, one per service. Shows region, request count, error rate, p95, cost per 1k, and 7-day change. Sortable by any column. Services flagged as "getting worse" show a yellow "Worse" badge. Click a row to filter the chart by that service.
+**"Getting worse" rule:** a service is flagged if, over the last 7 days compared with the 7 days before, its error rate rose more than 25% (ignored when the earlier error rate is below 0.1%, to avoid noise on tiny numbers) or its p95 latency rose more than 25%.
 
-- **Daily trend chart**: Line chart for the selected service (or all services if none selected). Toggle between error rate, p95 latency, or cost. Null values (like missing p95 for media-resize on Oct 5) render as gaps in the line, not zeros.
+The 7-day windows end on the latest date in the data (2026-10-30), not on today's date.
 
-- **Data quality footer**: Expandable section listing 6 data issues found during import. See "Data issues" section below.
+## Data issues I found and what I did
 
-**Filters**: Service dropdown (default: all services) and date range picker (default: full dataset, Oct 1-30). All sections react to filter changes. If an API call fails, the section shows an error message with a Retry button—no blank page.
+The source file has 241 rows (8 services × 30 days should be 240). The seed script cleans it and records every issue in a `data_issues` table, which the page shows at the bottom.
 
-## Data issues (real counts)
+| Issue | Where | What I did |
+|---|---|---|
+| Exact duplicate row | payments-api, Oct 12 | Dropped the copy |
+| Conflicting row | "Payments-API" (capitalised), Oct 19 | Did not load it. It looks like web-gateway data (large volume, low latency, and web-gateway has no row that day), but I can't be sure, so I set it aside instead of reassigning it |
+| Negative cost (-130.28) | search, Oct 9 | Kept the row, set cost to NULL |
+| Missing p95 latency | media-resize Oct 5, auth-api Oct 15 | Kept the row, p95 is NULL (shown as a gap, never as 0) |
+| Missing day | web-gateway, Oct 19 | Reported only, nothing invented |
+| Service names in mixed case | "Payments-API" | Names are trimmed and lowercased |
 
-The dataset contained **241 rows**. After cleaning, **239 rows** were loaded, and **6 issues** were recorded:
+Result: 241 rows read, 239 loaded, 2 not loaded (1 duplicate, 1 conflicting), 6 issues logged. Missing days are checked against the full date range of the dataset (Oct 1–30).
 
-| Issue | Count | What I did |
-|-------|-------|------------|
-| **duplicate** | 1 | Dropped: exact duplicate row for `payments-api` on 2026-10-12 (same date, service, region, and all metrics) |
-| **conflicting row** | 1 | Quarantined: row for `Payments-API` on 2026-10-19 (wrong casing) looks like web-gateway data (588k requests, 46ms p95). Web-gateway has no row that day, but I didn't auto-reassign it because I can't be sure. Set aside instead of guessing. Database stores this as `mislabeled`. |
-| **negative_cost** | 1 | Kept row but set `cost_usd` to NULL: `search` on 2026-10-09 had cost of -$130.28 |
-| **missing_p95** | 2 | Kept rows with `p95_ms` as NULL: `media-resize` on 2026-10-05 and `auth-api` on 2026-10-15 |
-| **missing_day** | 1 | Reported: `web-gateway` is missing data for 2026-10-19 (the day the mislabeled `Payments-API` row appeared) |
+I did not look for every possible problem, only the ones that would distort the numbers.
 
-**7 cleaning rules**:
-1. Normalize service names to lowercase
-2. Drop exact duplicates
-3. Quarantine conflicting rows (same date/service, different data)
-4. Set negative costs to NULL but keep the row
-5. Keep rows with missing p95 as NULL
-6. Drop invalid rows (errors > requests, missing required fields)
-7. Report missing days: each service is checked against the dataset's global date range (Oct 1-30, 2026)
+## How I checked my work
 
-**Accounting**: 241 input → 239 loaded + 2 dropped/quarantined = 241. All issues logged to `data_issues` table and exposed via `/api/data-quality`.
+- **Unit tests** (23 server, 9 client). They cover the cleaning rules (duplicate, conflicting row, name casing, negative cost, missing p95, invalid row, missing day, input not modified), the metric calculations (including a case where averaging daily rates would give a different answer than weighting by requests), the "getting worse" rule (threshold, tiny baseline, null values) and the number formatters.
+- **Hand-check against SQL.** The auth-api error rate over the whole period:
+  ```sql
+  SELECT SUM(errors)::numeric / SUM(requests) AS error_rate
+  FROM daily_usage du JOIN services s ON du.service_id = s.id
+  WHERE s.name = 'auth-api';
+  -- 0.002063  ->  the page shows 0.21%
+  ```
 
-**Known limitation**: On 2026-10-19 the all-services chart is not directly comparable to other days because web-gateway has no row that day (only 7 of 8 services reported). Similarly, 2026-10-09 cost values reflect only 7 services because search cost was set to NULL. The chart marks these days with a red hollow dot and displays a note. The previous-7-day baseline includes Oct 19, so the combined error-rate change (+72.4%) is slightly understated; per-service numbers are not affected.
+## Decisions and trade-offs
 
-## How I checked
-
-- **20 unit tests** (11 stats, 9 cleaning): One test per cleaning rule, plus stats tests for trend detection, cost-per-1k, week-over-week change. All passing.
-- **Integration test**: Processes the full 241-row dataset and verifies `clean + dropped = total`.
-- **Idempotency**: Seed script ran multiple times. Same 239 rows, same 6 issues, same stats every time.
-- **Database verification**: After seeding, confirmed `SELECT COUNT(*) FROM daily_usage` = 239, `SELECT COUNT(*) FROM data_issues` = 6, `SELECT COUNT(*) FROM services` = 8.
-- **API verification**: Curled `/api/health` → `{"status":"ok","db":"up"}`, `/api/data-quality` → 6 issues, `/api/services/stats` → 8 services with search flagged.
-- **Manual SQL check**: Hand-calculated error rate for `auth-api` from raw SQL (`SUM(errors) / SUM(requests)`). Matched API output: 0.002063...
-- **Search trend confirmed**: Examined `search` data directly in SQL. Error rate climbs from 0.4-0.7% (Oct 16-20) to 1.4-3.6% (Oct 24-30). P95 latency goes from 230-265ms to 713-1389ms. Flag is legitimate.
-- **React hook order**: Fixed early—`useMemo` was placed after conditional returns, breaking React's rules. Moved all hooks before returns.
-- **Build verification**: `npm run build` passed for both server and client. `npm test` passed for both.
-- **Fresh-clone test**: See "Where I stopped" below.
-
-No unit tests for the React UI. Format helpers have 9 tests in `client/src/format.test.js`. Component behavior verified manually: filters, sorting, chart toggle, expand/collapse, loading states, error boundaries.
-
-## Decisions
-
-- **No ORM**: Raw SQL with parameterized queries. Direct control, no magic, easy to debug.
-- **Request-weighted metrics**: Error rate is `SUM(errors) / SUM(requests)`, not an average of daily rates. Same for cost per 1k. Services with more traffic have proportional weight.
-- **Quarantine conflicts, don't guess**: The mislabeled `Payments-API` row looks like web-gateway data, but I can't be certain. Set it aside instead of auto-reassigning.
-- **25% threshold**: "Getting worse" means >25% increase in error rate or p95 latency (last 7 days vs previous 7 days). Not 40%, not 50%—25% is the trigger.
-- **Global date range for missing days**: Check each service against Oct 1-30, not per-service min/max. This catches gaps even if a service started late or ended early.
-- **Null as gaps**: Chart renders null p95 values as gaps in the line (`connectNulls={false}`), not zeros. Visually honest.
-- **Time windows anchored to dataset**: All "last 7 days" windows use Oct 24-30 (the last 7 days in the data), not "today - 7". Consistent, deterministic, no clock dependency.
-- **Seed on startup**: Docker Compose runs `npm run seed && npm start` for the api service. Seed is idempotent, so it's safe to run on every container start.
-- **Multi-stage Docker build**: Client uses a node:20-alpine stage to run `npm ci && npm run build`, then copies dist/ to an nginx:alpine image. Smaller final image, no dev dependencies in production.
-- **Port choices**: 8080 for web (nginx), 3001 for API, 5432 for Postgres (inside Docker). No host exposure for Postgres by default to avoid port clashes with local Postgres.
+- **Plain SQL, no ORM.** The queries are simple aggregations and are easier to read as SQL.
+- **Request-weighted rates.** High-traffic days should count for more than quiet ones.
+- **Set aside instead of guess.** For the conflicting Oct 19 row I chose a visible gap over a confident but possibly wrong correction.
+- **Missing values stay missing.** NULL p95 or cost shows as "—" in the cards and as a gap in the chart, never as 0.
+- **Windows anchored to the data.** The data is from October 2026, so "last 7 days" means the last 7 days in the data.
+- **No login.** It is a read-only internal page, so I left authentication out.
 
 ## One thing I'd change
 
-TODO: If I had more time, I'd add per-region breakdowns. Right now the dashboard shows one row per service, but the data has region-level granularity. A service could be healthy in `us-east-1` but degrading in `ap-south-1`, and you wouldn't see it. I'd add a "View by region" toggle that expands each service into multiple rows, one per region, with the same 7-day trend detection. That would surface regional issues that get averaged out at the service level.
+TODO(author): fill in
 
-Also: no caching. Every API call hits the database. For a dashboard that refreshes every 30 seconds, this is fine. For higher traffic, I'd add Redis or in-memory caching with a 60-second TTL.
+## Where I stopped / not done
 
-## Where I stopped
-
-Built and tested in 5 phases:
-
-1. **Setup**: Postgres schema (3 tables: `services`, `daily_usage`, `data_issues`), Docker Compose, server skeleton, `/api/health` endpoint.
-2. **Data**: `cleanRows.js` with 7 rules, 9 unit tests, `seed.js` with transaction and issue logging. 239/241 rows loaded.
-3. **API**: 5 endpoints (`/services`, `/summary`, `/services/stats`, `/usage`, `/data-quality`), `stats.js` with trend detection, 11 unit tests. All 20 tests passing.
-4. **UI**: React SPA with 6 components, Recharts, filters, attention banner, expandable data notes. No UI framework. 550 lines of CSS. Format helpers with 9 tests.
-5. **Wrap-up**: Dockerfiles, nginx config, docker-compose.yml updated, README rewritten, fresh-clone verification.
-
-**Fresh-clone verification**: ✅ Completed. Cloned to temp directory, ran `docker compose up --build`, all 3 services started, 239 rows seeded, 6 issues logged, API health check passed, web page served at http://localhost:8080 with working nginx /api proxy.
-
-**Security check**: Ran `git log --all -p | grep -i "augus@"` → no matches. Database password never committed. `.env.example` has placeholder values. Only `.env.example` is tracked.
-
-**What's missing**:
-- No authentication (this is a local dashboard, not a public app)
-- No WebSocket or live updates (refresh to see new data)
-- No React tests (format helpers tested, components verified manually)
-- No caching (every request hits the database)
-- No pagination (8 services fit on one page)
-- No regional breakdown (see "One thing I'd change")
-
-**What works**:
-- One-command deployment via Docker Compose
-- Attention banner flags search within 10 seconds of page load
-- All 20 backend tests passing
-- All 9 format tests passing
-- Idempotent seed script
-- Clean data accounting (239 loaded, 6 issues, 2 quarantined)
-- Week-over-week trend detection with 25% threshold
-- Null-aware chart rendering (gaps, not zeros)
+- No login or user roles.
+- No alerts, email or export.
+- The 25% rule is a fixed threshold I picked. It is not tuned against real incident history.
+- Services that are consistently bad but not getting worse (for example `reports`, with a p95 near 960 ms) show as OK.
+- The API has no automated tests against a real database. The cleaning and metric logic is tested, and I checked the endpoints by hand.
 
 ## Using Codex
 
-Built with Kiro (Claude 3.7 Sonnet) via the Kiro IDE. I provided the requirements, reviewed all code, made decisions on cleaning rules and thresholds, and verified data correctness manually. Kiro wrote the code, ran the tests, and checked the math. I confirmed the search flag was legitimate by examining the raw data in SQL. No features were added beyond the spec.
+I used Codex to build this. I asked it to read the brief and propose a plan first, then reviewed each phase before moving on and checked its numbers against the raw data. One place I pushed back:
 
----
-
-**To verify this works**: Clone the repo, run `docker compose up --build`, open http://localhost:8080. You should see 8 services, a yellow attention banner flagging **search**, and a working dashboard. That's it.
+TODO(author): add one real example
