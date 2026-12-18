@@ -59,12 +59,25 @@ npm run dev
 ```bash
 cd server
 npm test
+
+# Client format tests
+cd client
+node --test src/format.test.js
 ```
 
 **Health check**:
 ```bash
 curl http://localhost:3001/api/health
 # Should return: {"status":"ok","db":"up"}
+```
+
+**Run the client in development**:
+```bash
+# In a separate terminal, with the server already running
+cd client
+npm install
+npm run dev
+# Open http://localhost:5173
 ```
 
 ## API
@@ -115,6 +128,18 @@ curl http://localhost:3001/api/data-quality
 ```
 
 **Time windows**: All 7-day windows are anchored to the latest date in the dataset (2026-10-30), not today's date.
+
+## Dashboard
+
+The React page shows an at-a-glance view of service health:
+
+- **Attention banner**: Lists services where error rate or p95 latency increased >25% (last 7 days vs previous 7 days). Currently flags `search` with +221% error rate and +317% p95 latency.
+- **Three metric cards**: Error rate, p95 latency (median), and cost per 1,000 requests, each with last-7-day values and week-over-week change. Increases show red ↑, decreases show green ↓.
+- **Service table**: Sortable table with per-service stats, 7-day change, and "Worse" badge for flagged services. Click a row to filter by that service.
+- **Daily trend chart**: Toggleable line chart (error rate, p95, or cost) for the selected service. Null values (like missing p95 for media-resize on Oct 5) show as gaps, not zeros.
+- **Data quality footer**: Expandable list of 6 data issues found during import (1 duplicate, 1 mislabeled, 1 negative cost, 2 missing p95, 1 missing day).
+
+The page filters by service and date range. All sections have loading/error states with Retry buttons, so a failed API call doesn't blank the page.
 
 ## 2. Data issues I found and what I did
 
