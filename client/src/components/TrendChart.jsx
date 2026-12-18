@@ -141,16 +141,20 @@ export default function TrendChart({ usage, loading, error, onRetry, selectedSer
 
       <div className="chart-container">
         <ResponsiveContainer width="100%" height={400}>
-          <LineChart data={chartData}>
+          <LineChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis 
               dataKey="displayDate" 
               tick={{ fontSize: 12 }}
               interval="preserveStartEnd"
+              angle={window.innerWidth < 768 ? -45 : 0}
+              textAnchor={window.innerWidth < 768 ? "end" : "middle"}
+              height={window.innerWidth < 768 ? 60 : 30}
             />
             <YAxis 
-              label={{ value: getYAxisLabel(), angle: -90, position: 'insideLeft' }}
+              label={{ value: getYAxisLabel(), angle: -90, position: 'insideLeft', style: { fontSize: 12 } }}
               tick={{ fontSize: 12 }}
+              width={60}
             />
             <Tooltip content={<CustomTooltip />} />
             <Line 
