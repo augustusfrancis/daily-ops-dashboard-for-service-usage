@@ -119,7 +119,7 @@ Built and tested in 5 phases:
 4. **UI**: React SPA with 6 components, Recharts, filters, attention banner, expandable data notes. No UI framework. 550 lines of CSS. Format helpers with 9 tests.
 5. **Wrap-up**: Dockerfiles, nginx config, docker-compose.yml updated, README rewritten, fresh-clone verification.
 
-**Fresh-clone verification**: Not yet run. This is the README draft. After this is committed, I'll clone to a temporary directory and run `docker compose up --build` to confirm a stranger can run it with one command.
+**Fresh-clone verification**: ✅ Completed. Cloned to temp directory, ran `docker compose up --build`, all 3 services started, 239 rows seeded, 6 issues logged, API health check passed, web page served at http://localhost:8080 with working nginx /api proxy.
 
 **Security check**: Ran `git log --all -p | grep -i "augus@"` → no matches. Database password never committed. `.env.example` has placeholder values. Only `.env.example` is tracked.
 
