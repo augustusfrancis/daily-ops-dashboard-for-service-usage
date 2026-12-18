@@ -4,30 +4,24 @@ A dashboard for monitoring service health and usage across multiple services.
 
 ## 1. How to run
 
-**Prerequisites**: Node.js 18+, PostgreSQL (local instance)
+**Prerequisites**: Docker, Docker Compose, Node.js 18+
 
-**Setup**:
+**Quick start** (for reviewers):
 
 ```bash
-# 1. Create the database and tables
-createdb dashboard  # or use psql to create manually
-psql -d dashboard -f server/schema.sql
+# Start database
+docker compose up -d db
 
-# 2. Configure database connection
-# Copy server/.env.example to server/.env and update with your Postgres credentials
-
-# 3. Install server dependencies
+# Install dependencies, seed data, and run
 cd server
 npm install
-
-# 4. Seed the database
 npm run seed
-
-# 5. Start the development server
 npm run dev
 ```
 
-The API will be available at `http://localhost:3001`.
+The API will be available at `http://localhost:3001` and the database on `localhost:5433`.
+
+> **Note**: Docker Compose uses port 5433 for Postgres to avoid conflicts with local instances. If you don't have a local Postgres running, you can change this to 5432 in `docker-compose.yml`.
 
 **Run tests**:
 ```bash
@@ -35,10 +29,30 @@ cd server
 npm test
 ```
 
-Test the health endpoint:
+**Health check**:
 ```bash
 curl http://localhost:3001/api/health
 # Should return: {"status":"ok","db":"up"}
+```
+
+**Alternative: Using local Postgres** (optional):
+
+If you prefer to use a local Postgres instance:
+
+```bash
+# 1. Create database and schema
+createdb dashboard
+psql -d dashboard -f server/schema.sql
+
+# 2. Configure connection
+cp server/.env.example server/.env
+# Edit server/.env: change port 5433 to 5432 (or your Postgres port)
+
+# 3. Install, seed, and run
+cd server
+npm install
+npm run seed
+npm run dev
 ```
 
 ## 2. Data issues I found and what I did
@@ -48,7 +62,7 @@ The dataset contained 241 rows. After cleaning, 239 rows were loaded into the da
 | Issue Type     | Count | Action Taken |
 |----------------|-------|--------------|
 | `duplicate`    | 1     | Dropped: exact duplicate row for `payments-api` on 2026-10-12 |
-| `mislabeled`   | 1     | Quarantined: row for `Payments-API` on 2026-10-19 (wrong casing) with values matching `web-gateway`, conflicts with existing `payments-api` row |
+| `mislabeled`   | 1     | Quarantined: row for `Payments-API` on 2026-10-19 (wrong casing) looks like web-gateway data (588k requests, 46ms p95, and web-gateway has no row that day), so I set it aside instead of reassigning it |
 | `negative_cost`| 1     | Kept row but set `cost_usd` to NULL: `search` on 2026-10-09 had cost of -130.28 |
 | `missing_p95`  | 2     | Kept rows with `p95_ms` as NULL: `media-resize` on 2026-10-05 and `auth-api` on 2026-10-15 |
 | `missing_day`  | 1     | Reported: `web-gateway` is missing data for 2026-10-19 (a row exists for the mislabeled `Payments-API` on that date) |
@@ -60,7 +74,7 @@ The dataset contained 241 rows. After cleaning, 239 rows were loaded into the da
 4. Negative costs set to NULL but row kept
 5. Missing p95 latency kept as NULL
 6. Invalid rows (errors > requests, missing required fields) dropped
-7. Missing days within each service's date range reported
+7. Missing days reported: each service checked against the dataset's global date range (2026-10-01 to 2026-10-30)
 
 ## 3. How I checked my work
 

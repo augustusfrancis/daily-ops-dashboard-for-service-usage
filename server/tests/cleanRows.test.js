@@ -81,19 +81,26 @@ test('drops invalid row when errors > requests', () => {
   assert.strictEqual(issues[0].action_taken, 'dropped');
 });
 
-test('reports missing days within service date range', () => {
+test('reports missing days within global date range', () => {
   const rows = [
     { date: '2026-10-01', service: 'api', region: 'us-east-1', requests: 100, errors: 5, p95_ms: 50, cost_usd: 10 },
     { date: '2026-10-03', service: 'api', region: 'us-east-1', requests: 100, errors: 5, p95_ms: 50, cost_usd: 10 },
+    { date: '2026-10-02', service: 'other', region: 'us-east-1', requests: 100, errors: 5, p95_ms: 50, cost_usd: 10 },
   ];
   
   const { clean, issues } = cleanRows(rows);
   
-  assert.strictEqual(clean.length, 2);
+  assert.strictEqual(clean.length, 3);
   const missingDayIssues = issues.filter(i => i.issue_type === 'missing_day');
-  assert.strictEqual(missingDayIssues.length, 1, 'Should report one missing day');
-  assert.strictEqual(missingDayIssues[0].usage_date, '2026-10-02');
-  assert.strictEqual(missingDayIssues[0].action_taken, 'reported only');
+  
+  // Global range is 2026-10-01 to 2026-10-03
+  // 'api' is missing 2026-10-02
+  // 'other' is missing 2026-10-01 and 2026-10-03
+  assert.strictEqual(missingDayIssues.length, 3, 'Should report 3 missing days across global range');
+  
+  const apiMissing = missingDayIssues.find(i => i.service_raw === 'api');
+  assert.strictEqual(apiMissing.usage_date, '2026-10-02');
+  assert.strictEqual(apiMissing.action_taken, 'reported only');
 });
 
 test('does not mutate input array', () => {

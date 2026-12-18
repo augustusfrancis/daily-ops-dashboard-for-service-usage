@@ -101,39 +101,40 @@ export function cleanRows(rows) {
     });
   }
 
-  // Detect missing days for each service
-  const serviceData = new Map(); // service -> { minDate, maxDate, dates: Set }
+  // Detect missing days for each service (using global date range)
+  const serviceData = new Map(); // service -> Set of dates
+  let globalMinDate = null;
+  let globalMaxDate = null;
   
   for (const row of clean) {
     if (!serviceData.has(row.service)) {
-      serviceData.set(row.service, {
-        minDate: row.date,
-        maxDate: row.date,
-        dates: new Set([row.date]),
-      });
+      serviceData.set(row.service, new Set([row.date]));
     } else {
-      const data = serviceData.get(row.service);
-      if (row.date < data.minDate) data.minDate = row.date;
-      if (row.date > data.maxDate) data.maxDate = row.date;
-      data.dates.add(row.date);
+      serviceData.get(row.service).add(row.date);
     }
+    
+    // Track global min/max
+    if (!globalMinDate || row.date < globalMinDate) globalMinDate = row.date;
+    if (!globalMaxDate || row.date > globalMaxDate) globalMaxDate = row.date;
   }
 
-  // Check for gaps in each service's date range
-  for (const [service, data] of serviceData) {
-    const minDate = new Date(data.minDate);
-    const maxDate = new Date(data.maxDate);
+  // Check for gaps in the global date range for each service
+  if (globalMinDate && globalMaxDate) {
+    const minDate = new Date(globalMinDate);
+    const maxDate = new Date(globalMaxDate);
     
-    for (let d = new Date(minDate); d <= maxDate; d.setDate(d.getDate() + 1)) {
-      const dateStr = d.toISOString().split('T')[0];
-      if (!data.dates.has(dateStr)) {
-        issues.push({
-          issue_type: 'missing_day',
-          usage_date: dateStr,
-          service_raw: service,
-          action_taken: 'reported only',
-          raw_row: {},
-        });
+    for (const [service, dates] of serviceData) {
+      for (let d = new Date(minDate); d <= maxDate; d.setDate(d.getDate() + 1)) {
+        const dateStr = d.toISOString().split('T')[0];
+        if (!dates.has(dateStr)) {
+          issues.push({
+            issue_type: 'missing_day',
+            usage_date: dateStr,
+            service_raw: service,
+            action_taken: 'reported only',
+            raw_row: {},
+          });
+        }
       }
     }
   }
