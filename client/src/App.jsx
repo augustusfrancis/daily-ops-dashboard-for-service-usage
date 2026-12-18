@@ -175,8 +175,14 @@ function App() {
     <div className="app">
       <header className="app-header">
         <h1>Service Usage Dashboard</h1>
-        {summary?.range && (
-          <div className="date-range">{formatDateRange(summary.range.from, summary.range.to)}</div>
+        {/* Show current filter dates, or fall back to summary range */}
+        {((from && to) || summary?.range) && (
+          <div className="date-range">
+            {formatDateRange(
+              from || summary?.range?.from, 
+              to || summary?.range?.to
+            )}
+          </div>
         )}
       </header>
 
