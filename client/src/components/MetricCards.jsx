@@ -1,6 +1,6 @@
-import { formatPercent, formatNumber, formatCurrency, formatChange } from '../format';
+import { formatPercent, formatNumber, formatCurrency, formatChange, formatDate } from '../format';
 
-function MetricCard({ title, value, formatter, last7d, change, loading, error }) {
+function MetricCard({ title, value, formatter, last7d, change, dateRange, loading, error }) {
   if (loading) {
     return (
       <div className="metric-card">
@@ -38,11 +38,24 @@ function MetricCard({ title, value, formatter, last7d, change, loading, error })
           </span>
         )}
       </div>
+      {dateRange && (
+        <div className="metric-period" style={{ fontSize: '0.8rem', color: '#9ca3af', marginTop: '0.5rem' }}>
+          {dateRange}
+        </div>
+      )}
     </div>
   );
 }
 
 export default function MetricCards({ summary, loading, error }) {
+  // Format date range caption if available
+  let dateRange = null;
+  if (summary?.last_7d_window && summary?.prev_7d_window) {
+    const last7dStr = `${formatDate(summary.last_7d_window.start)}–${formatDate(summary.last_7d_window.end)}`;
+    const prev7dStr = `${formatDate(summary.prev_7d_window.start)}–${formatDate(summary.prev_7d_window.end)}`;
+    dateRange = `${last7dStr} vs ${prev7dStr}`;
+  }
+
   return (
     <div className="metric-cards">
       <MetricCard
@@ -51,6 +64,7 @@ export default function MetricCards({ summary, loading, error }) {
         formatter={formatPercent}
         last7d={summary?.last_7d?.error_rate}
         change={summary?.change?.error_rate}
+        dateRange={dateRange}
         loading={loading}
         error={error}
       />
@@ -60,6 +74,7 @@ export default function MetricCards({ summary, loading, error }) {
         formatter={(v) => v === null || v === undefined ? '—' : `${formatNumber(v)} ms`}
         last7d={summary?.last_7d?.p95_ms}
         change={summary?.change?.p95_ms}
+        dateRange={dateRange}
         loading={loading}
         error={error}
       />
@@ -69,6 +84,7 @@ export default function MetricCards({ summary, loading, error }) {
         formatter={formatCurrency}
         last7d={summary?.last_7d?.cost_per_1k}
         change={summary?.change?.cost_per_1k}
+        dateRange={dateRange}
         loading={loading}
         error={error}
       />

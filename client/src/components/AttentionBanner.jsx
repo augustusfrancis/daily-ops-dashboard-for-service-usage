@@ -15,7 +15,7 @@ export default function AttentionBanner({ stats, loading, error, onServiceClick 
 
   return (
     <div className="banner banner-warning">
-      <strong>⚠ Needs attention:</strong>
+      <strong>⚠ Needs attention: </strong>
       {flaggedServices.map((s, idx) => (
         <span key={s.service}>
           {idx > 0 && ', '}

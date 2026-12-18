@@ -45,14 +45,18 @@ export default function DataNotes({ dataQuality, loading }) {
               </tr>
             </thead>
             <tbody>
-              {dataQuality.issues.map((issue, idx) => (
-                <tr key={idx}>
-                  <td><code>{issue.issue_type}</code></td>
-                  <td>{issue.usage_date ? formatDate(issue.usage_date) : '—'}</td>
-                  <td>{issue.service_raw || '—'}</td>
-                  <td className="action-taken">{issue.action_taken}</td>
-                </tr>
-              ))}
+              {dataQuality.issues.map((issue, idx) => {
+                // Display "conflicting row" for mislabeled, keep DB value unchanged
+                const displayType = issue.issue_type === 'mislabeled' ? 'conflicting row' : issue.issue_type;
+                return (
+                  <tr key={idx}>
+                    <td><code>{displayType}</code></td>
+                    <td>{issue.usage_date ? formatDate(issue.usage_date) : '—'}</td>
+                    <td>{issue.service_raw || '—'}</td>
+                    <td className="action-taken">{issue.action_taken}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

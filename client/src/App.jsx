@@ -12,8 +12,8 @@ import './App.css';
 function App() {
   // Filter state
   const [service, setService] = useState(null);
-  const [from, setFrom] = useState(null);
-  const [to, setTo] = useState(null);
+  const [from, setFrom] = useState(''); // Empty string, not null, to avoid controlled/uncontrolled warning
+  const [to, setTo] = useState('');
   const [defaultRange, setDefaultRange] = useState(null);
 
   // Data state
@@ -89,8 +89,9 @@ function App() {
         // Set default range from first summary response
         if (!defaultRange && data.range) {
           setDefaultRange(data.range);
-          if (!from) setFrom(data.range.from);
-          if (!to) setTo(data.range.to);
+          // Set initial from/to only if they're empty strings
+          if (from === '') setFrom(data.range.from);
+          if (to === '') setTo(data.range.to);
         }
       })
       .catch(err => {
@@ -217,6 +218,7 @@ function App() {
           loading={usageLoading}
           error={usageError}
           onRetry={loadUsage}
+          selectedService={service}
         />
 
         <DataNotes

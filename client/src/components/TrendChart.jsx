@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceDot } from 'recharts';
 import { formatDate, formatPercent, formatNumber, formatCurrency } from '../format';
 
-export default function TrendChart({ usage, loading, error, onRetry }) {
+export default function TrendChart({ usage, loading, error, onRetry, selectedService }) {
   const [metric, setMetric] = useState('error_rate');
 
   if (loading) {
     return (
       <div className="chart-section">
-        <h2>Daily Trend</h2>
+        <h3>Daily Trend</h3>
         <div className="chart-container">Loading chart...</div>
       </div>
     );
@@ -17,7 +17,7 @@ export default function TrendChart({ usage, loading, error, onRetry }) {
   if (error) {
     return (
       <div className="chart-section">
-        <h2>Daily Trend</h2>
+        <h3>Daily Trend</h3>
         <div className="chart-container chart-error">
           <p>Error loading chart: {error.message}</p>
           <button onClick={onRetry} className="btn-primary">Retry</button>
@@ -29,22 +29,26 @@ export default function TrendChart({ usage, loading, error, onRetry }) {
   if (!usage || usage.length === 0) {
     return (
       <div className="chart-section">
-        <h2>Daily Trend</h2>
+        <h3>Daily Trend</h3>
         <div className="chart-container">No data available</div>
       </div>
     );
   }
 
+  // Determine chart title based on metric and service selection
+  const getMetricLabel = () => {
+    if (metric === 'error_rate') return 'Error rate';
+    if (metric === 'p95_ms') return 'p95 latency';
+    return 'Cost';
+  };
+
+  const serviceLabel = selectedService || 'all services';
+  const chartTitle = `${getMetricLabel()}, ${serviceLabel}`;
+
   const getYAxisLabel = () => {
     if (metric === 'error_rate') return 'Error Rate (%)';
     if (metric === 'p95_ms') return 'p95 Latency (ms)';
     return 'Cost (USD)';
-  };
-
-  const getFormatter = () => {
-    if (metric === 'error_rate') return (v) => formatPercent(v / 100); // Convert back for display
-    if (metric === 'p95_ms') return formatNumber;
-    return formatCurrency;
   };
 
   // Prepare data: convert error_rate to percentage for chart
@@ -56,10 +60,61 @@ export default function TrendChart({ usage, loading, error, onRetry }) {
 
   const dataKey = metric === 'error_rate' ? 'error_rate_pct' : metric === 'p95_ms' ? 'p95_ms' : 'cost_usd';
 
+  // Find incomplete days (only for all-services view)
+  const incompleteDays = [];
+  if (!selectedService && chartData.length > 0) {
+    // Find maximum service counts
+    const maxServicesCount = Math.max(...chartData.map(d => d.services_count || 0));
+    const maxCostServicesCount = Math.max(...chartData.map(d => d.cost_services_count || 0));
+
+    chartData.forEach(d => {
+      const countField = metric === 'cost_usd' ? 'cost_services_count' : 'services_count';
+      const maxCount = metric === 'cost_usd' ? maxCostServicesCount : maxServicesCount;
+      
+      if (d[countField] && d[countField] < maxCount) {
+        incompleteDays.push({
+          date: d.date,
+          displayDate: d.displayDate,
+          count: d[countField],
+          maxCount,
+          value: d[dataKey],
+        });
+      }
+    });
+  }
+
+  // Custom tooltip with human-readable labels
+  const CustomTooltip = ({ active, payload }) => {
+    if (!active || !payload || !payload.length) return null;
+    
+    const value = payload[0].value;
+    const date = payload[0].payload.displayDate;
+    
+    let formattedValue;
+    let label;
+    if (metric === 'error_rate') {
+      formattedValue = value !== null ? formatPercent(value / 100) : 'N/A';
+      label = 'Error rate';
+    } else if (metric === 'p95_ms') {
+      formattedValue = value !== null ? `${formatNumber(value)} ms` : 'N/A';
+      label = 'p95 latency';
+    } else {
+      formattedValue = value !== null ? formatCurrency(value) : 'N/A';
+      label = 'Cost';
+    }
+
+    return (
+      <div style={{ background: 'white', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '4px' }}>
+        <div style={{ fontSize: '0.875rem', marginBottom: '4px', color: '#6b7280' }}>{date}</div>
+        <div style={{ fontSize: '0.95rem', fontWeight: 500 }}>{label}: {formattedValue}</div>
+      </div>
+    );
+  };
+
   return (
     <div className="chart-section">
       <div className="chart-header">
-        <h2>Daily Trend</h2>
+        <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#111827' }}>{chartTitle}</h3>
         <div className="metric-toggle">
           <button
             className={metric === 'error_rate' ? 'active' : ''}
@@ -95,22 +150,40 @@ export default function TrendChart({ usage, loading, error, onRetry }) {
               label={{ value: getYAxisLabel(), angle: -90, position: 'insideLeft' }}
               tick={{ fontSize: 12 }}
             />
-            <Tooltip 
-              formatter={(value) => {
-                if (value === null) return 'N/A';
-                return getFormatter()(value);
-              }}
-            />
+            <Tooltip content={<CustomTooltip />} />
             <Line 
-              type="monotone" 
+              type="linear"  /* Straight lines, no curve smoothing */
               dataKey={dataKey} 
               stroke="#2563eb" 
               strokeWidth={2}
               dot={{ r: 3 }}
               connectNulls={false}
             />
+            {/* Mark incomplete days with hollow dots */}
+            {incompleteDays.map(d => (
+              <ReferenceDot
+                key={d.date}
+                x={d.displayDate}
+                y={d.value}
+                r={5}
+                fill="white"
+                stroke="#dc2626"
+                strokeWidth={2}
+              />
+            ))}
           </LineChart>
         </ResponsiveContainer>
+
+        {/* Show note if there are incomplete days */}
+        {incompleteDays.length > 0 && (
+          <div style={{ marginTop: '1rem', fontSize: '0.875rem', color: '#6b7280', lineHeight: 1.6 }}>
+            {incompleteDays.map(d => (
+              <div key={d.date}>
+                <span style={{ color: '#dc2626' }}>●</span> {d.displayDate}: only {d.count} of {d.maxCount} services reported, so the combined value is not comparable.
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -110,7 +110,7 @@ export default function ServiceTable({ stats, loading, error, onRetry, onService
               </th>
               <th>
                 <button onClick={() => handleSort('change')} className="sort-btn">
-                  7d Change {sortColumn === 'change' && (sortDirection === 'asc' ? '↑' : '↓')}
+                  Error rate vs prev 7 days {sortColumn === 'change' && (sortDirection === 'asc' ? '↑' : '↓')}
                 </button>
               </th>
               <th>Status</th>

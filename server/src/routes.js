@@ -180,6 +180,14 @@ export async function getSummary(req, res) {
         from: period.from_date,
         to: period.to_date,
       },
+      last_7d_window: {
+        start: formatDate(last7dStart),
+        end: last7dEnd,
+      },
+      prev_7d_window: {
+        start: formatDate(prev7dStart),
+        end: formatDate(prev7dEnd),
+      },
       period: {
         requests: parseInt(period.requests) || 0,
         errors: parseInt(period.errors) || 0,
@@ -457,7 +465,9 @@ export async function getUsage(req, res) {
             THEN SUM(du.errors)::numeric / SUM(du.requests) 
             ELSE NULL END as error_rate,
           PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY du.p95_ms) FILTER (WHERE du.p95_ms IS NOT NULL) as p95_ms,
-          SUM(du.cost_usd) as cost_usd
+          SUM(du.cost_usd) as cost_usd,
+          COUNT(DISTINCT s.id) as services_count,
+          COUNT(DISTINCT CASE WHEN du.cost_usd IS NOT NULL THEN s.id END) as cost_services_count
         FROM daily_usage du
         JOIN services s ON du.service_id = s.id
         ${whereClause}
@@ -468,14 +478,24 @@ export async function getUsage(req, res) {
 
     const result = await pool.query(usageQuery, queryParams);
 
-    const usage = result.rows.map((row) => ({
-      date: row.date,
-      requests: parseInt(row.requests) || 0,
-      errors: parseInt(row.errors) || 0,
-      error_rate: row.error_rate ? parseFloat(row.error_rate) : null,
-      p95_ms: row.p95_ms ? parseFloat(row.p95_ms) : null,
-      cost_usd: row.cost_usd ? parseFloat(row.cost_usd) : null,
-    }));
+    const usage = result.rows.map((row) => {
+      const base = {
+        date: row.date,
+        requests: parseInt(row.requests) || 0,
+        errors: parseInt(row.errors) || 0,
+        error_rate: row.error_rate ? parseFloat(row.error_rate) : null,
+        p95_ms: row.p95_ms ? parseFloat(row.p95_ms) : null,
+        cost_usd: row.cost_usd ? parseFloat(row.cost_usd) : null,
+      };
+      
+      // Add service counts if present (all-services view)
+      if ('services_count' in row) {
+        base.services_count = parseInt(row.services_count);
+        base.cost_services_count = parseInt(row.cost_services_count || 0);
+      }
+      
+      return base;
+    });
 
     res.json(usage);
   } catch (error) {

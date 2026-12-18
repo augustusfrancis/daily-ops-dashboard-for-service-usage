@@ -24,8 +24,8 @@ export default function Filters({ services, service, from, to, onServiceChange, 
         <input
           id="from-filter"
           type="date"
-          value={from || ''}
-          onChange={(e) => onFromChange(e.target.value || null)}
+          value={from}
+          onChange={(e) => onFromChange(e.target.value)}
         />
       </div>
 
@@ -34,8 +34,8 @@ export default function Filters({ services, service, from, to, onServiceChange, 
         <input
           id="to-filter"
           type="date"
-          value={to || ''}
-          onChange={(e) => onToChange(e.target.value || null)}
+          value={to}
+          onChange={(e) => onToChange(e.target.value)}
         />
       </div>
 

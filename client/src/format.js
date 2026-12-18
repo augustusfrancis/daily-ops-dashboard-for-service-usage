@@ -58,12 +58,28 @@ export function formatChange(value) {
   }
   
   const percent = (value * 100).toFixed(1);
+  const absPercent = Math.abs(parseFloat(percent));
   const isIncrease = value > 0;
   const isDecrease = value < 0;
   
+  // Changes under 5% show in grey (neutral)
+  // Changes 5% or more show red (increase/bad) or green (decrease/good)
+  const isSignificant = absPercent >= 5.0;
+  
+  let className;
+  if (!isSignificant) {
+    className = 'change-neutral';
+  } else if (isIncrease) {
+    className = 'change-bad';
+  } else if (isDecrease) {
+    className = 'change-good';
+  } else {
+    className = 'change-neutral';
+  }
+  
   return {
-    text: `${Math.abs(parseFloat(percent))}%`,
+    text: `${absPercent}%`,
     arrow: isIncrease ? '↑' : isDecrease ? '↓' : '→',
-    className: isIncrease ? 'change-bad' : isDecrease ? 'change-good' : 'change-neutral',
+    className,
   };
 }

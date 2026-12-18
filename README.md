@@ -59,7 +59,7 @@ The dataset contained **241 rows**. After cleaning, **239 rows** were loaded, an
 | Issue | Count | What I did |
 |-------|-------|------------|
 | **duplicate** | 1 | Dropped: exact duplicate row for `payments-api` on 2026-10-12 (same date, service, region, and all metrics) |
-| **mislabeled** | 1 | Quarantined: row for `Payments-API` on 2026-10-19 (wrong casing) looks like web-gateway data (588k requests, 46ms p95). Web-gateway has no row that day, but I didn't auto-reassign it because I can't be sure. Set aside instead of guessing. |
+| **conflicting row** | 1 | Quarantined: row for `Payments-API` on 2026-10-19 (wrong casing) looks like web-gateway data (588k requests, 46ms p95). Web-gateway has no row that day, but I didn't auto-reassign it because I can't be sure. Set aside instead of guessing. Database stores this as `mislabeled`. |
 | **negative_cost** | 1 | Kept row but set `cost_usd` to NULL: `search` on 2026-10-09 had cost of -$130.28 |
 | **missing_p95** | 2 | Kept rows with `p95_ms` as NULL: `media-resize` on 2026-10-05 and `auth-api` on 2026-10-15 |
 | **missing_day** | 1 | Reported: `web-gateway` is missing data for 2026-10-19 (the day the mislabeled `Payments-API` row appeared) |
@@ -74,6 +74,8 @@ The dataset contained **241 rows**. After cleaning, **239 rows** were loaded, an
 7. Report missing days: each service is checked against the dataset's global date range (Oct 1-30, 2026)
 
 **Accounting**: 241 input → 239 loaded + 2 dropped/quarantined = 241. All issues logged to `data_issues` table and exposed via `/api/data-quality`.
+
+**Known limitation**: On 2026-10-19 the all-services chart is not directly comparable to other days because web-gateway has no row that day (only 7 of 8 services reported). Similarly, 2026-10-09 cost values reflect only 7 services because search cost was set to NULL. The chart marks these days with a red hollow dot and displays a note. The previous-7-day baseline includes Oct 19, so the combined error-rate change (+72.4%) is slightly understated; per-service numbers are not affected.
 
 ## How I checked
 

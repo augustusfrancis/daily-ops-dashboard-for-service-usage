@@ -242,6 +242,7 @@ button {
 .table-header h2 {
   font-size: 1.25rem;
   font-weight: 600;
+  color: #111827; /* Dark heading color for visibility */
 }
 
 .search-input {
@@ -355,6 +356,7 @@ button {
 .chart-header h2 {
   font-size: 1.25rem;
   font-weight: 600;
+  color: #111827; /* Dark heading color for visibility */
 }
 
 .metric-toggle {
