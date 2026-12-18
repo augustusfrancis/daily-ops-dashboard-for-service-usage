@@ -8,8 +8,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-dashboard}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dashboard}
       POSTGRES_DB: ${POSTGRES_DB:-dashboard}
-    ports:
-      - "5433:5432"
+    # Uncomment to expose Postgres on host (avoid local Postgres clash):
+    # ports:
+    #   - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./server/schema.sql:/docker-entrypoint-initdb.d/schema.sql
@@ -19,11 +20,34 @@ services:
       timeout: 5s
       retries: 5
 
-  # api:
-  #   # Express API service (to be added in Phase 3)
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: service-dashboard-api
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dashboard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dashboard}
+      POSTGRES_DB: ${POSTGRES_DB:-dashboard}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      PORT: 3001
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "npm run seed && npm start"
 
-  # web:
-  #   # React frontend service (to be added in Phase 4)
+  web:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: service-dashboard-web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
 
 volumes:
   pgdata:
