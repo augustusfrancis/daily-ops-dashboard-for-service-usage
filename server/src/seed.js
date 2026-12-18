@@ -11,7 +11,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 async function seed() {
-  const dataFile = process.env.DATA_FILE || resolve(__dirname, '../../data/service-usage.json');
+  const dataFile = process.env.DATA_FILE || resolve(__dirname, '../data/service-usage.json');
   
   console.log('🌱 Seeding database...');
   console.log(`📁 Reading: ${dataFile}`);
