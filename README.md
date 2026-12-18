@@ -2,8 +2,6 @@
 
 A daily dashboard for an operations team. It shows error rate, latency and cost for 8 services over 30 days, and points out any service that is getting worse. Built with React, Node.js/Express and PostgreSQL.
 
-![dashboard](docs/dashboard.png)
-
 ## Run it
 
 ```bash
