@@ -115,8 +115,8 @@ export default function TrendChart({ usage, loading, error, onRetry, selectedSer
 
   return (
     <div className="chart-section">
-      <div className="chart-header">
-        <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#111827' }}>{chartTitle}</h3>
+      <div className="chart-header-wrapper">
+        <h3 className="chart-title">{chartTitle}</h3>
         <div className="metric-toggle">
           <button
             className={metric === 'error_rate' ? 'active' : ''}
@@ -140,7 +140,7 @@ export default function TrendChart({ usage, loading, error, onRetry, selectedSer
       </div>
 
       <div className="chart-container">
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={400}>
           <LineChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis 
@@ -175,18 +175,19 @@ export default function TrendChart({ usage, loading, error, onRetry, selectedSer
             ))}
           </LineChart>
         </ResponsiveContainer>
-
-        {/* Show note if there are incomplete days */}
-        {incompleteDays.length > 0 && (
-          <div style={{ marginTop: '1rem', fontSize: '0.875rem', color: '#6b7280', lineHeight: 1.6 }}>
-            {incompleteDays.map(d => (
-              <div key={d.date}>
-                <span style={{ color: '#dc2626' }}>●</span> {d.displayDate}: only {d.count} of {d.maxCount} services reported, so the combined value is not comparable.
-              </div>
-            ))}
-          </div>
-        )}
       </div>
+
+      {/* Show note below the chart if there are incomplete days */}
+      {incompleteDays.length > 0 && (
+        <div className="chart-notes">
+          {incompleteDays.map(d => (
+            <div key={d.date} className="chart-note">
+              <span style={{ color: '#dc2626', marginRight: '0.5rem' }}>●</span>
+              {d.displayDate}: only {d.count} of {d.maxCount} services reported, so the combined value is not comparable.
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
