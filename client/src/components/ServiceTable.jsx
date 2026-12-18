@@ -6,34 +6,10 @@ export default function ServiceTable({ stats, loading, error, onRetry, onService
   const [sortColumn, setSortColumn] = useState(null);
   const [sortDirection, setSortDirection] = useState('asc');
 
-  if (loading) {
-    return <div className="table-container">Loading services...</div>;
-  }
-
-  if (error) {
-    return (
-      <div className="table-container table-error">
-        <p>Error loading services: {error.message}</p>
-        <button onClick={onRetry} className="btn-primary">Retry</button>
-      </div>
-    );
-  }
-
-  if (!stats || stats.length === 0) {
-    return <div className="table-container">No services found</div>;
-  }
-
-  const handleSort = (column) => {
-    if (sortColumn === column) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortColumn(column);
-      setSortDirection('asc');
-    }
-  };
-
-  // Filter and sort
+  // Filter and sort - must be before early returns to maintain hook order
   const filteredAndSorted = useMemo(() => {
+    if (!stats || stats.length === 0) return [];
+    
     let filtered = stats.filter(s => 
       s.service.toLowerCase().includes(search.toLowerCase())
     );
@@ -67,6 +43,32 @@ export default function ServiceTable({ stats, loading, error, onRetry, onService
 
     return filtered;
   }, [stats, search, sortColumn, sortDirection]);
+
+  if (loading) {
+    return <div className="table-container">Loading services...</div>;
+  }
+
+  if (error) {
+    return (
+      <div className="table-container table-error">
+        <p>Error loading services: {error.message}</p>
+        <button onClick={onRetry} className="btn-primary">Retry</button>
+      </div>
+    );
+  }
+
+  if (!stats || stats.length === 0) {
+    return <div className="table-container">No services found</div>;
+  }
+
+  const handleSort = (column) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
 
   return (
     <div className="table-section">
