@@ -2,7 +2,15 @@
 
 A daily dashboard for an operations team. It shows error rate, latency and cost for 8 services over 30 days, and points out any service that is getting worse. Built with React, Node.js/Express and PostgreSQL.
 
-## Run it
+**🌐 Live Demo**: https://dashboard-for-service-usage-iota.vercel.app
+
+**📖 New to the dashboard?** Read the [User Manual](USER_MANUAL.md) for a complete guide on how to use the dashboard and understand the data.
+
+## Quick Start
+
+## Local Development
+
+### Run with Docker
 
 ```bash
 docker compose up --build
@@ -44,6 +52,40 @@ cd client && npm test
 ```
 
 ## What the page shows
+
+## Documentation
+
+- **[User Manual](USER_MANUAL.md)** - Complete guide for end users, including:
+  - How to access and use the dashboard
+  - Understanding all metrics and indicators
+  - Why it shows errors after long periods of inactivity
+  - Troubleshooting common issues
+  - Mobile and desktop usage
+
+## Deployment Architecture
+
+The application is deployed across three cloud platforms:
+
+- **Frontend**: Vercel (https://dashboard-for-service-usage-iota.vercel.app)
+  - Serves the React application
+  - Auto-deploys from `main` branch
+  - Proxies `/api/*` requests to Render backend
+
+- **Backend**: Render (https://daily-ops-dashboard-for-service-usage.onrender.com)
+  - Node.js Express API
+  - Free tier: Goes to sleep after 15 minutes of inactivity
+  - First request after sleep takes 30-60 seconds to wake up
+
+- **Database**: Neon PostgreSQL
+  - Serverless PostgreSQL 18
+  - Stores 8 services, 239 usage records, 6 data quality issues
+  - SSL-secured connection
+
+**Note**: The 30-60 second delay on first visit after inactivity is normal for Render's free tier. See the [User Manual](USER_MANUAL.md#-why-does-it-show-an-error-when-you-visit-after-a-long-time) for details.
+
+## Local Development
+
+### Run with Docker
 
 Built for someone with ten minutes each morning who needs to know: is anything getting worse, and what changed since last week?
 
